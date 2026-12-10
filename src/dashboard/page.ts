@@ -21,7 +21,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * with a CSP nonce baked in — a fresh one is injected into its <script>/<style> tags on every
  * request here, and the per-install data (csrf token, version, …) replaces the empty `vd-data`
  * placeholder. Nothing in the bundle references an external origin (no CDN fonts/scripts), so
- * this keeps the server's strict CSP (script-src/style-src 'nonce-...', no 'unsafe-inline') valid.
+ * this keeps the server's strict CSP (script-src/style-src-elem 'nonce-...') valid; the only relaxation
+ * is style-src-attr 'unsafe-inline', scoped to Radix's constant, non-data-driven inline style
+ * attributes (see src/dashboard/server.ts and THREAT-MODEL.md §10) — no inline <style> or script.
  */
 const TEMPLATE_PATH = path.join(__dirname, 'ui-bundle.html');
 let template: string | undefined;

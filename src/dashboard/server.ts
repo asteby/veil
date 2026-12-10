@@ -117,7 +117,13 @@ export class DashboardServer {
     const csp = [
       "default-src 'none'",
       nonce ? `script-src 'nonce-${nonce}'` : "script-src 'none'",
-      nonce ? `style-src 'nonce-${nonce}'` : "style-src 'none'",
+      nonce ? `style-src-elem 'nonce-${nonce}'` : "style-src-elem 'none'",
+      // Radix UI (Dialog focus guards, Tooltip/animation state) sets a handful of constant,
+      // non-data-driven inline style properties (outline/opacity/position/pointer-events) via
+      // the DOM `style` property — never a <style> block, never attacker- or secret-controlled
+      // content. style-src-attr is scoped to exactly that; style-src-elem above stays nonce-only,
+      // so no new stylesheet or <style> tag can be injected. See THREAT-MODEL.md §10.
+      "style-src-attr 'unsafe-inline'",
       "connect-src 'self'",
       "img-src 'none'",
       "font-src 'none'",

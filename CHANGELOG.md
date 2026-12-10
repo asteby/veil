@@ -5,7 +5,7 @@
 - SSH key provisioning checks whether the server offers password authentication before asking for a one-time password.
 
 ### Added
-- `veil dashboard`: local, glass-style page (secrets with reveal-on-click, SSH hosts and keys, auto mode, audit tail). Opens without the master password when the device can unlock the store (OS keychain key), like a browser profile.
+- `veil dashboard`: local, glass-style page (secrets with reveal-on-click, SSH hosts and keys, auto mode, audit tail). Opens without the master password when the device can unlock the store (OS keychain key), like a browser profile. The UI is a React app (Radix UI's Dialog/Switch/Tooltip for modals and the auto-mode toggle, `@asteby/metacore-ui`'s matching primitives, lucide-react icons) built with Vite and inlined into the served page at build time — no runtime dependency on any of that, and the same strict CSP (`style-src-attr 'unsafe-inline'` is the one narrow, documented relaxation; see THREAT-MODEL.md §10).
 - Device unlock: the derived key is saved in the OS keychain by default (`localVault.deviceUnlock`); a forgotten master password is recoverable while that key, the session agent or a recovery file exists. `veil recover [--status|--key-file F|--make-recovery-file F|--wipe]`. Optional versioned `recovery` block in the encrypted-file format (AES-256-GCM wrap, old files read unchanged).
 - `veil auto on|off|status` and `veil host list|add|sync|remove`: person-only commands. With auto mode on, unknown hosts resolve in memory from `~/.ssh/config` (alias, HostName, unique prefix); errors list the known hosts.
 - Agent observations: MCP tools `notes_get`, `notes_add`, `notes_remove` (notes refuse anything that looks like a secret) and a summary of global notes in the server instructions.
