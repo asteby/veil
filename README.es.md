@@ -253,3 +253,7 @@ Desviaciones del diseño original (documentadas): el llavero usa los CLI del sis
 ## Licencia
 
 [MIT](LICENSE)
+
+## Novedades de 0.3
+
+`veil dashboard` (local, sin contraseña maestra en tu propio equipo), `veil recover`, `veil auto on`, `veil host sync`, `veil connect` (un solo Veil para Claude, Codex, Cursor, Gemini…), notas para agentes (`notes_get/add/remove`) y nuevo logo (`assets/`). Ver [CHANGELOG.md](CHANGELOG.md).

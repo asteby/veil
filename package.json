@@ -1,6 +1,6 @@
 {
   "name": "@asteby/veil",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Veil: an MCP server that lets an AI agent request, store and use credentials without ever seeing their values.",
   "license": "MIT",
   "author": "asteby",
@@ -21,6 +21,7 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
+    "assets",
     "README.md",
     "README.es.md",
     "THREAT-MODEL.md",

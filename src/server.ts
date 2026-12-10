@@ -4,6 +4,7 @@ import { App, Inputs } from './app.js';
 import { VaultInputs } from './vaulttools.js';
 import type { SafeResult } from './ops.js';
 import { fixOf } from './errors.js';
+import { NOTE_MAX_CHARS, NOTE_SCOPES, notesOf, type NoteScope } from './notes.js';
 import { log, UserError } from './util.js';
 import { VERSION } from './version.js';
 
@@ -32,8 +33,32 @@ const SecretUseInput = z.object({
 
 type Handler = (args: unknown) => Promise<SafeResult> | SafeResult;
 
+const NotesInputs = {
+  notes_get: z.object({
+    scope: z.enum(NOTE_SCOPES as [NoteScope, ...NoteScope[]]).optional().describe('omit to get the global notes plus an index of every scope/target that has notes'),
+    target: z.string().max(120).optional().describe('host alias, secret name or project name'),
+  }),
+  notes_add: z.object({
+    scope: z.enum(NOTE_SCOPES as [NoteScope, ...NoteScope[]]),
+    target: z.string().max(120).optional().describe('required unless scope is global'),
+    text: z.string().min(1).max(NOTE_MAX_CHARS).describe('usage hint for the next agent; NEVER a secret value (refused)'),
+    id: z.string().optional().describe('existing note id to replace instead of adding'),
+  }),
+  notes_remove: z.object({ id: z.string() }),
+};
+
+function notesBrief(app: App): string {
+  try {
+    const s = notesOf(app).summary(1500);
+    return s ? ` ${s}
+Call notes_get first for notes about a host, secret or project.` : ' Call notes_get first: it returns usage notes left by the person and earlier agents.';
+  } catch {
+    return '';
+  }
+}
+
 export function createServer(app: App): McpServer {
-  const server = new McpServer({ name: 'veil', version: VERSION }, { instructions: `Veil: ask people for credentials and other sensitive values through a local page, store them, and use them without seeing them. ${SECURITY_NOTE}` });
+  const server = new McpServer({ name: 'veil', version: VERSION }, { instructions: `Veil: ask people for credentials and other sensitive values through a local page, store them, and use them without seeing them. ${SECURITY_NOTE}${notesBrief(app)}` });
 
   app.elicitor = {
     supportsUrl: () => Boolean((server.server.getClientCapabilities()?.elicitation as { url?: unknown } | undefined)?.url),
@@ -50,9 +75,21 @@ export function createServer(app: App): McpServer {
     app.audit.setClient(v ? `${v.name}/${v.version}` : undefined);
   };
 
+  const withHint = (name: string, args: unknown, result: SafeResult): SafeResult => {
+    try {
+      const notes = notesOf(app);
+      let n = 0;
+      if (name === 'secret_list') n = notes.list().length;
+      else if (name === 'ssh_exec') n = notes.count('host', (args as { host?: string })?.host ?? '', true);
+      return n > 0 && result && typeof result === 'object' ? { ...result, notes_available: n } : result;
+    } catch {
+      return result;
+    }
+  };
+
   const wrap = (name: string, fn: Handler) => async (args: unknown) => {
     try {
-      const result = await fn(args);
+      const result = withHint(name, args, await fn(args));
       return { content: [{ type: 'text' as const, text: app.safe(result) }] };
     } catch (e) {
       let message: string;
@@ -230,6 +267,62 @@ export function createServer(app: App): McpServer {
       annotations: { destructiveHint: false, openWorldHint: false },
     },
     wrap('local_unlock', (a) => app.localUnlock(a)),
+  );
+
+  server.registerTool(
+    'notes_get',
+    {
+      title: 'Read usage notes (call first)',
+      description: 'Usage notes left by the person and earlier agents (e.g. "VPS prod: user debian, never restart db"; "this key rotates monthly, use secret_use"). With no arguments: global notes plus an index of scopes/targets that have notes. With scope+target: those notes. Notes never hold secret values.',
+      inputSchema: NotesInputs.notes_get,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    wrap('notes_get', (raw) => {
+      const a = NotesInputs.notes_get.parse(raw ?? {});
+      const st = notesOf(app);
+      const pick = (ns: ReturnType<typeof st.list>) => ns.map((n) => ({ id: n.id, scope: n.scope, target: n.target || undefined, text: n.text, author: n.author, updated_at: n.updatedAt }));
+      app.audit.write('notes_get', { scope: a.scope, target: a.target });
+      if (!a.scope) return { notes: pick(st.list({ scope: 'global' })), index: st.index() };
+      return { notes: pick(st.list({ scope: a.scope, target: a.scope === 'global' ? '' : a.target })) };
+    }),
+  );
+
+  server.registerTool(
+    'notes_add',
+    {
+      title: 'Save a usage note for next time',
+      description: `Saves (or, with id, replaces) a short usage note (<= ${NOTE_MAX_CHARS} chars) scoped to global, a host alias, a secret name or a project. Text that looks like a credential, or contains any value stored in Veil, is refused. Never put values in notes.`,
+      inputSchema: NotesInputs.notes_add,
+      annotations: { destructiveHint: false, openWorldHint: false },
+    },
+    wrap('notes_add', async (raw) => {
+      const a = NotesInputs.notes_add.parse(raw);
+      const st = notesOf(app);
+      try {
+        const n = a.id ? await st.update(a.id, a.text, 'agent') : await st.add({ scope: a.scope, target: a.target, text: a.text, author: 'agent' });
+        app.audit.write(a.id ? 'notes_update' : 'notes_add', { id: n.id, scope: n.scope, target: n.target });
+        return { saved: true, id: n.id, scope: n.scope, target: n.target || undefined };
+      } catch (e) {
+        if (e instanceof UserError && e.code === 'note_has_secret') app.audit.write('notes_refused', { scope: a.scope, target: a.target });
+        throw e;
+      }
+    }),
+  );
+
+  server.registerTool(
+    'notes_remove',
+    {
+      title: 'Remove a usage note',
+      description: 'Deletes a note by id.',
+      inputSchema: NotesInputs.notes_remove,
+      annotations: { destructiveHint: true, openWorldHint: false },
+    },
+    wrap('notes_remove', async (raw) => {
+      const a = NotesInputs.notes_remove.parse(raw);
+      const removed = await notesOf(app).remove(a.id);
+      app.audit.write('notes_remove', { id: a.id, removed });
+      return { removed };
+    }),
   );
 
   const reg = (name: string, title: string, description: string, input: z.ZodObject, fn: Handler, annotations?: Record<string, boolean>) =>

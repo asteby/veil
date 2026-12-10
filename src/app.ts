@@ -619,6 +619,9 @@ export class App {
       return { ...this.opResult(op), fingerprint: fp.slice(0, 16), approval: auto ? 'auto' : 'remembered' };
     }
     const op = this.ops.create(kind, 'use');
+    if (page.rememberable && !opts.clipboard) {
+      page.warnings = [...page.warnings, { en: 'To skip these approvals for a while, run `veil auto on` in a terminal (only you can; the agent cannot).', es: 'Para omitir estas aprobaciones por un tiempo, ejecuta `veil auto on` en una terminal (solo tu puedes; el agente no).' }];
+    }
     this.audit.write('approval_requested', { op: op.id, kind, fingerprint: fp });
     const { url } = await this.register(op, {
       kind: opts.clipboard ? 'clipboard' : 'approval',
@@ -915,6 +918,7 @@ export class App {
     if (adhoc) this.cfg.ssh.hosts[hostKey] = { host: parsed.address, user: parsed.user ?? 'root', port: parsed.port, sudo: false };
     const target = this.keys.hostTarget(a.host);
     const scan = await this.keys.scanHost(a.host);
+    if (a.password) await this.keys.checkPasswordAuth(a.host, scan);
     const fields: FieldDef[] = [];
     if (!scan.known) fields.push({ name: 'trust_host', label: 'The host key fingerprint shown below matches my server', kind: 'boolean', required: true });
     if (a.password) fields.push({ name: 'password', label: `One-time SSH password for ${target.user ?? '(default user)'}@${target.hostname}`, kind: 'secret', required: true, help: 'Used once to install the new public key. It is not stored.' });

@@ -42,7 +42,7 @@ export class SshKeys implements SshKeyProvider {
   private readonly dir: string;
   private agent?: PrivateAgent;
   private loaded = new Set<string>();
-  private materialized = new Set<string>();
+  private materialized = new Map<string, number>();
 
   constructor(
     private readonly cfg: Config,
@@ -75,7 +75,7 @@ export class SshKeys implements SshKeyProvider {
     return r;
   }
 
-  /** Windows: private key file with an owner-only ACL, removed in stop(). */
+  /** Windows: private key file with an owner-only ACL, removed in stop() (process exit) or after ssh.keyLifetimeSeconds; files of dead processes are swept at start. */
   private async materialize(rec: KeyRecord): Promise<string> {
     if (rec.storage === 'file') {
       await this.restrictAcl(rec.privateKeyFile!);
@@ -90,10 +90,11 @@ export class SshKeys implements SshKeyProvider {
       this.dirRestricted = true;
     }
     const file = path.join(dir, `${rec.alias}.${process.pid}.key`);
-    if (!this.materialized.has(file)) {
+    const born = this.materialized.get(file);
+    if (born === undefined || Date.now() - born > this.cfg.ssh.keyLifetimeSeconds * 1000) {
       const priv = (await this.vault.resolve(`${this.vault.internalDestination}:ssh_key.${rec.alias}`)).value;
       writeFileSync(file, priv.endsWith('\n') ? priv : priv + '\n', { mode: 0o600 });
-      this.materialized.add(file);
+      this.materialized.set(file, Date.now());
       await this.restrictAcl(file);
     }
     return file;
@@ -130,9 +131,10 @@ export class SshKeys implements SshKeyProvider {
     const rec = this.record(alias);
     if (process.platform === 'win32') return { publicKeyFile: rec.publicKeyFile, agentSocket: '', identityFile: await this.materialize(rec) };
     this.agent ??= new PrivateAgent(this.vault.runDir());
+    if (this.agent && !this.agent.running) this.loaded.clear(); // agent died or expired: reload silently from the encrypted store
     if (!this.loaded.has(alias)) {
       const priv = rec.storage === 'file' ? readFileSync(rec.privateKeyFile!, 'utf8') : (await this.vault.resolve(`${this.vault.internalDestination}:ssh_key.${alias}`)).value;
-      await this.agent.add(this.runner, priv);
+      await this.agent.add(this.runner, priv, this.cfg.ssh.keyLifetimeSeconds);
       this.loaded.add(alias);
     }
     return { publicKeyFile: rec.publicKeyFile, agentSocket: this.agent.socket };
@@ -140,7 +142,7 @@ export class SshKeys implements SshKeyProvider {
 
   stop(): void {
     this.agent?.stop();
-    for (const f of this.materialized) rmSync(f, { force: true });
+    for (const f of this.materialized.keys()) rmSync(f, { force: true });
     this.materialized.clear();
   }
 
@@ -159,6 +161,26 @@ export class SshKeys implements SshKeyProvider {
     const fingerprints = fp.stdout.toString('utf8').split('\n').filter(Boolean);
     const known = await this.isKnown(hostname, port);
     return { lines, fingerprints, known };
+  }
+
+  async checkPasswordAuth(hostKey: string, scan: HostKeyScan): Promise<void> {
+    const { hostname, port, user } = this.hostTarget(hostKey);
+    const tmp = mkdtempSync(path.join(tmpdir(), 'veil-auth-'));
+    try {
+      const knownHosts = path.join(tmp, 'known_hosts');
+      writeFileSync(knownHosts, scan.lines.join('\n') + '\n', { mode: 0o600 });
+      const result = await this.runner([
+        this.cfg.ssh.binary, '-v', '-o', 'BatchMode=yes', '-o', 'PreferredAuthentications=none',
+        '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${knownHosts}`,
+        '-o', 'ConnectTimeout=10', '-p', String(port), user ? `${user}@${hostname}` : hostname, 'true',
+      ], { timeoutMs: 15_000 });
+      const methods = result.stderr.toString('utf8').match(/Authentications that can continue: ([\w,-]+)/)?.[1]?.split(',');
+      if (methods && !methods.includes('password') && !methods.includes('keyboard-interactive')) {
+        throw new UserError('SSH does not offer password authentication. Use an authorized SSH identity or install the public key from your provider console.', 'ssh_password_unavailable');
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   }
 
   /** Fallback when ssh-keyscan returns nothing (e.g. Windows' build cannot negotiate KEX with newer servers): let ssh record the host key in a throwaway known_hosts. */

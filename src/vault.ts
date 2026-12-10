@@ -95,7 +95,7 @@ export class Vault {
     let v = this.localVaults.get(abs);
     if (!v) {
       const lv = this.d.cfg.localVault;
-      v = new LocalVault({ file: abs, home: this.d.paths.home, keychain: this.keychain, keychainEntry: lv.keychain, agentSocket: this.d.agentSocket, unlockMinutes: lv.unlockMinutes, kdf: lv.kdf, testKdf: this.d.testKdf, maxAttempts: lv.maxAttempts });
+      v = new LocalVault({ file: abs, home: this.d.paths.home, keychain: this.keychain, keychainEntry: lv.keychain, agentSocket: this.d.agentSocket, unlockMinutes: lv.unlockMinutes, kdf: lv.kdf, testKdf: this.d.testKdf, maxAttempts: lv.maxAttempts, deviceUnlock: lv.deviceUnlock });
       this.localVaults.set(abs, v);
     }
     return v;

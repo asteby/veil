@@ -166,3 +166,12 @@ Why it exists: on a machine without `secret-tool` (or with a locked keyring, no 
 3. **Same-user processes** can talk to the session agent, read the MCP process memory or (with `--save-keychain`) read the derived key from the keychain — the same trust boundary as the OS keychain itself (§6).
 4. **Entry names** are visible in the file (they are also in the index); values are not.
 5. **No global MAC / rollback protection** in `encrypted-file` v1: someone with write access to the file can delete entries or restore an older copy of the whole file (each entry still authenticates).
+
+## 10. Device unlock, recovery block and dashboard (0.3)
+
+- **Device unlock.** By default the derived key of the local store is kept in the OS keychain (DPAPI / Keychain / Secret Service). Anything running as the same OS user can read it, exactly like the existing `--save-keychain` opt-in; disable with `localVault.deviceUnlock: false`. This is what lets the owner open the dashboard without typing the master password.
+- **Recovery block.** Optional `recovery` field in the encrypted-file shape: the derived key wrapped with AES-256-GCM under a random 32-byte recovery key (AAD `veil-recovery:v1:<salt>`). No new primitive. Whoever holds the recovery key file opens the store; keep it offline. Resetting via keychain/agent drops the block (it wrapped the old key).
+- **Still true.** With no keychain key, no running agent and no recovery file, a forgotten master password cannot be recovered; `veil recover --wipe` only moves the old file aside.
+- **Dashboard.** Human-only page on 127.0.0.1: one-time URL token, HttpOnly SameSite=Strict cookie, CSRF, Host/Origin checks, strict CSP, 30 min idle lock. Reveal shows values on the page only and audits the name, never the value. The agent has no tool to reach it, but an agent with shell access as the same user is outside this boundary (see §6).
+- **Notes.** Agent notes are plaintext in `notes.json`; they are refused when they look like a secret or contain a stored value.
+- **Long-lived access.** Auto mode (up to 365 days), 30-day SSH key lifetime and `serve --http` (bearer token in `<home>/http-token`) widen what a compromised agent session can do; `veil auto off` ends it immediately.

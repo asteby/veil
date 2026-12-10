@@ -4,15 +4,15 @@ import { WIN_ASKPASS_CMD } from '../src/sshkeys.js';
 import { globMatch } from '../src/util.js';
 
 const in1h = () => new Date(Date.now() + 3600e3).toISOString();
-const in60d = () => new Date(Date.now() + 60 * 24 * 3600e3).toISOString();
+const in60d = () => new Date(Date.now() + 400 * 24 * 3600 * 1000).toISOString();
 
 describe('autoMode validation', () => {
   it('refuses enabled without until', () => {
     expect(() => parseConfig({ autoMode: { enabled: true } })).toThrow(/autoMode\.until/);
   });
 
-  it('refuses until more than 30 days ahead', () => {
-    expect(() => parseConfig({ autoMode: { enabled: true, until: in60d() } })).toThrow(/30 days/);
+  it('refuses until more than 365 days ahead', () => {
+    expect(() => parseConfig({ autoMode: { enabled: true, until: in60d() } })).toThrow(/365 days/);
   });
 
   it('accepts a short window', () => {
