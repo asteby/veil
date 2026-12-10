@@ -45,7 +45,7 @@ export function AddModal({ state, secret, onClose, onSaved }: { state: Dashboard
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="backdrop-blur-xl max-w-[620px]">
+      <DialogContent className="backdrop-blur-xl sm:max-w-[620px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {r ? <RefreshCw className="size-4.5 text-(--color-brand2)" /> : <Plus className="size-4.5 text-(--color-brand2)" />}

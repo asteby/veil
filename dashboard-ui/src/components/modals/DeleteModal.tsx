@@ -26,7 +26,7 @@ export function DeleteModal({ secret, onClose, onDeleted }: { secret: SecretMeta
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="backdrop-blur-xl max-w-[480px]">
+      <DialogContent className="backdrop-blur-xl sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Trash2 className="size-4.5 text-(--color-bad)" />
