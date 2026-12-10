@@ -75,7 +75,7 @@ export function table(rows: string[][], gap = 2): string {
   return rows.map((r) => r.map((cell, c) => (c === r.length - 1 ? cell : cell + ' '.repeat(w[c]! - width(cell) + gap))).join('').trimEnd()).join('\n');
 }
 
-const MARK_ROWS = ['██▙   ▟██', ' ▜█▙ ▟█▛ ', '  ▜█▙█▛  ', '   ▜█▛   ', '    ▀    '];
+const MARK_ROWS = ['██▙ ● ▟██', ' ▜█▙ ▟█▛ ', '  ▜█▙█▛  ', '   ▜█▛   ', '    ▀    '];
 const MARK_ASCII = ['\\    //', ' \\  // ', '  \\// ', '   \/  ', '        '];
 
 /** Compact brand banner: gradient mark + "veil <version>" + tagline. */
