@@ -44,24 +44,7 @@ function Shell({ state, reload }: { state: DashboardState; reload: () => Promise
   const [active, setActive] = useState<SectionId>('sec-secrets');
   const [modal, setModal] = useState<Modal | null>(null);
 
-  const onNavigate = useCallback((id: SectionId) => {
-    setActive(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
-
-  useEffect(() => {
-    const ids: SectionId[] = ['sec-secrets', 'sec-hosts', 'sec-config', 'sec-audit'];
-    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
-    if (!els.length || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const en of entries) if (en.isIntersecting) setActive(en.target.id as SectionId);
-      },
-      { rootMargin: '-15% 0px -70% 0px', threshold: 0 },
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, [state.locked]);
+  const onNavigate = useCallback((id: SectionId) => setActive(id), []);
 
   async function onOpenReveal(s: SecretMeta) {
     const r = await reveal(s.name, s.destination);
@@ -88,17 +71,21 @@ function Shell({ state, reload }: { state: DashboardState; reload: () => Promise
           ) : (
             <>
               <StatTiles state={state} onNavigate={onNavigate} />
-              <SecretsCard
-                state={state}
-                modal={modal}
-                onOpenAdd={(secret) => setModal({ kind: 'add', secret })}
-                onOpenReveal={onOpenReveal}
-                onCloseReveal={() => setModal(null)}
-                onOpenDelete={(secret) => setModal({ kind: 'delete', secret })}
-              />
-              <SshCard state={state} />
-              <ConfigCard state={state} onChanged={reload} />
-              <AuditCard state={state} />
+              <div key={active} className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200">
+                {active === 'sec-secrets' && (
+                  <SecretsCard
+                    state={state}
+                    modal={modal}
+                    onOpenAdd={(secret) => setModal({ kind: 'add', secret })}
+                    onOpenReveal={onOpenReveal}
+                    onCloseReveal={() => setModal(null)}
+                    onOpenDelete={(secret) => setModal({ kind: 'delete', secret })}
+                  />
+                )}
+                {active === 'sec-hosts' && <SshCard state={state} />}
+                {active === 'sec-config' && <ConfigCard state={state} onChanged={reload} />}
+                {active === 'sec-audit' && <AuditCard state={state} />}
+              </div>
               <p className="mt-7.5 text-center text-[.8rem] text-(--color-muted-ink)">
                 Veil v{vd.version} — secrets your agent can use, never see
               </p>
