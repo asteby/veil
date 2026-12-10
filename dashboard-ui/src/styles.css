@@ -1,0 +1,233 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Lets Tailwind's JIT scanner see the (already-compiled) class-name strings inside
+   @asteby/metacore-ui's own components (Dialog/Switch/Tooltip/Button), so their
+   `bg-primary`, `data-[state=open]:...` etc. utilities actually get generated — Tailwind
+   does not scan node_modules by default. */
+@source "../../node_modules/@asteby/metacore-ui/dist/**/*.js";
+
+@theme {
+  /* shadcn-style semantic tokens metacore-ui's primitives expect, mapped to Veil's own
+     dark-glass / teal→cyan→indigo palette instead of their default neutral theme. */
+  --color-background: #0c1722;
+  --color-foreground: #e6f1f5;
+  --color-card: #10202c;
+  --color-card-foreground: #e6f1f5;
+  --color-popover: #10202c;
+  --color-popover-foreground: #e6f1f5;
+  --color-primary: #2dd4bf;
+  --color-primary-foreground: #04201d;
+  --color-secondary: #18293a;
+  --color-secondary-foreground: #e6f1f5;
+  --color-muted: #16222d;
+  --color-muted-foreground: #8fa9b5;
+  --color-accent: #173245;
+  --color-accent-foreground: #e6f1f5;
+  --color-destructive: #f87171;
+  --color-border: color-mix(in srgb, white 14%, transparent);
+  --color-input: color-mix(in srgb, white 10%, transparent);
+  --color-ring: #22d3ee;
+
+  /* Veil's own brand tones (the gradient mark, gradient text, custom chips). */
+  --color-bg1: #07121a;
+  --color-bg2: #0b2430;
+  --color-bg3: #102a3a;
+  --color-ink: #e6f1f5;
+  --color-muted-ink: #8fa9b5;
+  --color-brand: #2dd4bf;
+  --color-brand2: #22d3ee;
+  --color-brand-ink: #04201d;
+  --color-indigo: #6366f1;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --color-ok: #4ade80;
+  --radius: 0.75rem;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+}
+
+/* NOT `@theme` again: @theme is a build-time directive that generates the utility CSS once from
+   its first (dark, default) declaration above. A plain `:root { --x: ... }` redefinition under a
+   real `@media` query is the correct way to override a *value* conditionally — custom properties
+   are resolved at paint time, so every `bg-background` etc. utility picks this up automatically. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-background: #ffffff;
+    --color-foreground: #0e2530;
+    --color-card: #f3fbfc;
+    --color-card-foreground: #0e2530;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #0e2530;
+    --color-primary: #0f9d8e;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #e7f3f5;
+    --color-secondary-foreground: #0e2530;
+    --color-muted: #eef6f7;
+    --color-muted-foreground: #4c6a77;
+    --color-accent: #e3f3f3;
+    --color-accent-foreground: #0e2530;
+    --color-destructive: #b91c1c;
+    --color-border: color-mix(in srgb, #0e2530 14%, transparent);
+    --color-input: color-mix(in srgb, #0e2530 8%, transparent);
+    --color-ring: #0891b2;
+
+    --color-bg1: #eaf6f7;
+    --color-bg2: #d9eef2;
+    --color-bg3: #e6f3fb;
+    --color-ink: #0e2530;
+    --color-muted-ink: #4c6a77;
+    --color-brand: #0f9d8e;
+    --color-brand2: #0891b2;
+    --color-brand-ink: #ffffff;
+    --color-warn: #b45309;
+    --color-bad: #b91c1c;
+    --color-ok: #15803d;
+  }
+}
+
+:root {
+  color-scheme: dark light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--color-ink);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(1200px 700px at 12% -10%, var(--color-bg3), transparent 60%),
+    radial-gradient(900px 600px at 105% 10%, color-mix(in srgb, var(--color-brand2) 14%, transparent), transparent 55%),
+    linear-gradient(160deg, var(--color-bg1), var(--color-bg2));
+  background-attachment: fixed;
+}
+
+/* un-layered (outside @layer) so it reliably wins over Tailwind's own `bg-background`
+   utility on the same element: lets Dialog/Card content read as frosted glass. */
+.glass {
+  background: color-mix(in srgb, white 7%, transparent) !important;
+  border-color: color-mix(in srgb, white 14%, transparent) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+@media (prefers-color-scheme: light) {
+  .glass {
+    background: color-mix(in srgb, white 72%, transparent) !important;
+    box-shadow: 0 10px 36px rgba(20, 60, 80, 0.16);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fadein {
+  animation: fade 0.25s ease;
+}
+
+@keyframes barshrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.bar-fill {
+  transform-origin: left;
+  animation: barshrink linear forwards;
+}
+
+@keyframes sk {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background-size: 200% 100%;
+  animation: sk 1.3s ease-in-out infinite;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-[8px] border border-(--color-border) bg-(--color-input) px-2.75 py-2 text-[.95rem] text-(--color-ink) outline-none;
+  }
+  .input:focus-visible {
+    @apply border-(--color-brand2);
+  }
+  .input:disabled {
+    @apply opacity-60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .fadein,
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* responsive "cards instead of a scrolling table" pattern for the secrets grid on narrow screens */
+@media (max-width: 760px) {
+  .rtable {
+    overflow-x: visible !important;
+    max-height: none !important;
+  }
+  .rtable table,
+  .rtable tbody,
+  .rtable tr {
+    display: block;
+    width: 100%;
+  }
+  .rtable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .rtable tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    background: var(--color-input);
+  }
+  .rtable td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--color-border);
+    padding: 9px 0;
+  }
+  .rtable tr:last-child td:last-child {
+    border-bottom: 0;
+  }
+  .rtable td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted-ink);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    flex: 0 0 auto;
+  }
+}
