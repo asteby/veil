@@ -123,6 +123,24 @@ body {
   }
 }
 
+/* .glass's 7% tint is right for a floating card over the page's static gradient, but far too
+   transparent for the sticky topbar and sidebar: page content (table rows, colored tags) keeps
+   scrolling right underneath them, and at 7% it visibly ghosts/smears through the blur instead
+   of reading as a solid bar. Same frosted look, much less see-through. */
+.glass-chrome {
+  background: color-mix(in srgb, var(--color-bg2) 92%, transparent) !important;
+  border-color: color-mix(in srgb, white 14%, transparent) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+@media (prefers-color-scheme: light) {
+  .glass-chrome {
+    background: color-mix(in srgb, white 94%, transparent) !important;
+    box-shadow: 0 10px 36px rgba(20, 60, 80, 0.16);
+  }
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -230,4 +248,15 @@ body {
     letter-spacing: 0.4px;
     flex: 0 0 auto;
   }
+}
+
+/* metacore-ui's Dialog overlay is a flat bg-black/50, barely visible against our already
+   near-black theme (the page behind a modal read as "not actually dimmed"). DialogContent
+   has no prop to override it, but it IS a real DOM node (data-slot="dialog-overlay") that
+   plain CSS can still restyle: a touch of blur plus a bit more opacity gives the modal real
+   separation from the page in both themes, without changing any component code. */
+[data-slot='dialog-overlay'] {
+  background: color-mix(in srgb, black 62%, transparent) !important;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }

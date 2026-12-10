@@ -9,7 +9,7 @@ export function Topbar({ state, onLock }: { state: DashboardState; onLock: () =>
   const v = state.vault;
   const a = state.auto;
   return (
-    <div className="glass sticky top-0 z-10 flex flex-wrap items-center gap-2.5 border-b px-4.5 py-3">
+    <div className="glass-chrome sticky top-0 z-10 flex flex-wrap items-center gap-2.5 border-b px-4.5 py-3">
       <Pill tone={v.unlocked ? 'ok' : 'warn'}>
         {v.unlocked ? <Unlock className="size-[13px]" /> : <Lock className="size-[13px]" />}
         {v.unlocked ? `${t('unlocked')}${v.via ? ` ${t('via')} ${v.via}` : ''}` : t('locked')}

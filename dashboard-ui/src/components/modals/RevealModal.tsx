@@ -52,7 +52,7 @@ export function RevealModal({
         </p>
         <div className="mt-1.5 flex items-center gap-2 rounded-[8px] border border-dashed border-(--color-brand2) bg-(--color-input) px-3 py-2.5">
           <Icon className="size-4 shrink-0 text-(--color-brand2)" />
-          <code className="flex-1 overflow-wrap-anywhere select-all">{value}</code>
+          <code className="min-w-0 flex-1 overflow-wrap-anywhere select-all">{value}</code>
           <button
             type="button"
             aria-label={t('copy')}

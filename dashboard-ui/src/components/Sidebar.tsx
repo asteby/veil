@@ -85,7 +85,7 @@ export function Sidebar({ active, onNavigate }: { active: SectionId; onNavigate:
 export function MobileNav({ active, onNavigate }: { active: SectionId; onNavigate: (id: SectionId) => void }) {
   const { t } = useI18n();
   return (
-    <nav className="flex gap-1.5 overflow-x-auto px-1 py-1.5 md:hidden" aria-label="Sections">
+    <nav className="glass-chrome flex gap-1.5 overflow-x-auto border-t-0 border-b px-1 py-1.5 md:hidden" aria-label="Sections">
       {SECTIONS.map(([id, Icon, labelKey]) => (
         <button
           key={id}

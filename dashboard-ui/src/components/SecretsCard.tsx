@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Search, Plus, Eye, EyeOff, RefreshCw, Trash2 } from 'lucide-react';
+import { Search, Plus, Eye, EyeOff, RefreshCw, Trash2, Loader2 } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../lib/metacore';
 import { cn } from '../lib/cn';
 import { useI18n } from '../hooks/useI18n';
@@ -10,17 +10,22 @@ import type { DashboardState, Modal, SecretMeta } from '../types';
 type Filter = 'all' | 'expired' | 'rotdue';
 const PAGE_SIZE = 25;
 
-function IconBtn({ label, danger, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: ReactNode }) {
+function IconBtn({ label, danger, loading, onClick, children }: { label: string; danger?: boolean; loading?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
           aria-label={label}
+          aria-busy={loading}
+          disabled={loading}
           onClick={onClick}
-          className={cn('rounded-[9px] border border-(--color-border) bg-(--color-input) p-1.75 hover:border-(--color-brand2)', danger && 'hover:border-(--color-bad) hover:text-(--color-bad)')}
+          className={cn(
+            'rounded-[9px] border border-(--color-border) bg-(--color-input) p-1.75 hover:border-(--color-brand2) disabled:cursor-wait disabled:opacity-70',
+            danger && 'hover:border-(--color-bad) hover:text-(--color-bad)',
+          )}
         >
-          {children}
+          {loading ? <Loader2 className="size-4 animate-spin" /> : children}
         </button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -32,12 +37,13 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
   state: DashboardState;
   modal: Modal | null;
   onOpenAdd: (secret: SecretMeta | null) => void;
-  onOpenReveal: (s: SecretMeta) => void;
+  onOpenReveal: (s: SecretMeta) => Promise<void>;
   onCloseReveal: () => void;
   onOpenDelete: (s: SecretMeta) => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [showAll, setShowAll] = useState(false);
 
@@ -148,7 +154,16 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
                     </td>
                     <td data-label={t('actions')} className="border-b border-(--color-border) px-2 py-2.5">
                       <div className="flex flex-wrap gap-1">
-                        <IconBtn label={`${revealing ? t('hide') : t('reveal')}: ${s.name}`} onClick={() => (revealing ? onCloseReveal() : onOpenReveal(s))}>
+                        <IconBtn
+                          label={`${revealing ? t('hide') : t('reveal')}: ${s.name}`}
+                          loading={pendingKey === `${s.destination}:${s.name}`}
+                          onClick={() => {
+                            if (revealing) return onCloseReveal();
+                            const k = `${s.destination}:${s.name}`;
+                            setPendingKey(k);
+                            void onOpenReveal(s).finally(() => setPendingKey((cur) => (cur === k ? null : cur)));
+                          }}
+                        >
                           {revealing ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                         </IconBtn>
                         <IconBtn label={`${t('rotate')}: ${s.name}`} onClick={() => onOpenAdd(s)}>

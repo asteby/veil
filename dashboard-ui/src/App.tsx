@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nProvider, useI18n } from './hooks/useI18n';
-import { ToastProvider } from './hooks/useToast';
+import { ToastProvider, useToast } from './hooks/useToast';
 import { Sidebar, MobileNav } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { StatTiles } from './components/StatTiles';
@@ -41,6 +41,8 @@ function Ended() {
 }
 
 function Shell({ state, reload }: { state: DashboardState; reload: () => Promise<void> }) {
+  const { t } = useI18n();
+  const toast = useToast();
   const [active, setActive] = useState<SectionId>('sec-secrets');
   const [modal, setModal] = useState<Modal | null>(null);
 
@@ -48,7 +50,10 @@ function Shell({ state, reload }: { state: DashboardState; reload: () => Promise
 
   async function onOpenReveal(s: SecretMeta) {
     const r = await reveal(s.name, s.destination);
-    if (!r.ok || !r.value) return;
+    if (!r.ok || !r.value) {
+      toast(r.message || t('wrong'), 'err');
+      return;
+    }
     setModal({ kind: 'reveal', secret: s, value: r.value, until: Date.now() + (r.hideAfter ?? 15) * 1000, total: (r.hideAfter ?? 15) * 1000 });
   }
 
