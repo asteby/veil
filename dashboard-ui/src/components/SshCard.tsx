@@ -1,5 +1,5 @@
 import { Server, Key, Copy } from 'lucide-react';
-import { Button } from '../lib/metacore';
+import { Button, Table, TableBody, TableRow, TableCell } from '../lib/metacore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './Card';
 import { useI18n } from '../hooks/useI18n';
 import { useToast } from '../hooks/useToast';
@@ -43,24 +43,24 @@ export function SshCard({ state }: { state: DashboardState }) {
           <p className="text-sm text-muted-foreground">{t('noHosts')}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full border-collapse text-sm">
-              <tbody>
-                {state.hosts.map((h, i) => {
+            <Table noWrapper>
+              <TableBody>
+                {state.hosts.map((h) => {
                   const cmd = `ssh ${h.port ? `-p ${h.port} ` : ''}${h.user ? `${h.user}@` : ''}${h.host}`;
                   return (
-                    <tr key={h.key} className={i !== state.hosts.length - 1 ? 'border-b' : ''}>
-                      <td className="px-3 py-3">
+                    <TableRow key={h.key}>
+                      <TableCell className="px-3 py-3">
                         <strong className="font-mono text-[.92em] font-medium">{h.key}</strong>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <CopyRow cmd={cmd} />
-                      </td>
-                      <td className="px-3 py-3 text-muted-foreground">{h.keyAlias || ''}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-muted-foreground">{h.keyAlias || ''}</TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
@@ -73,20 +73,20 @@ export function SshCard({ state }: { state: DashboardState }) {
             <p className="text-sm text-muted-foreground">{t('noKeys')}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full border-collapse text-sm">
-                <tbody>
-                  {state.keys.map((k, i) => (
-                    <tr key={k.alias} className={i !== state.keys.length - 1 ? 'border-b' : ''}>
-                      <td className="px-3 py-3">{k.alias}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{k.host}</td>
-                      <td className="px-3 py-3">
+              <Table noWrapper>
+                <TableBody>
+                  {state.keys.map((k) => (
+                    <TableRow key={k.alias}>
+                      <TableCell className="px-3 py-3">{k.alias}</TableCell>
+                      <TableCell className="px-3 py-3 text-muted-foreground">{k.host}</TableCell>
+                      <TableCell className="px-3 py-3">
                         <code className="text-xs">{k.fingerprint}</code>
-                      </td>
-                      <td className="px-3 py-3 text-muted-foreground">{k.storage}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-muted-foreground">{k.storage}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

@@ -7,3 +7,10 @@ export { Switch } from '@asteby/metacore-ui/primitives/switch';
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@asteby/metacore-ui/primitives/tooltip';
 export { Button, buttonVariants } from '@asteby/metacore-ui/primitives/button';
 export { Badge } from '@asteby/metacore-ui/primitives/badge';
+export { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter } from '@asteby/metacore-ui/primitives/card';
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption } from '@asteby/metacore-ui/primitives/table';
+// Zero extra runtime deps (no @radix-ui/react-*): plain styled <input>/<select>.
+// (Label is skipped: it needs @radix-ui/react-label, a dep we haven't taken on — a plain
+// <label> already covers everything we use it for here.)
+export { Input } from '@asteby/metacore-ui/primitives/input';
+export { NativeSelect } from '@asteby/metacore-ui/primitives/native-select';

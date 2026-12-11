@@ -18,14 +18,11 @@ export function AuditCard({ state }: { state: DashboardState }) {
   return (
     <Card aria-labelledby="h-aud">
       <CardHeader>
-        <div>
-          <CardTitle id="h-aud">
-            <Clock className="size-4 text-brand2" />
-            {t('audit')}
-          </CardTitle>
-          <CardDescription>{t('subAudit')}</CardDescription>
-        </div>
-        <span className="flex-1" />
+        <CardTitle id="h-aud">
+          <Clock className="size-4 text-brand2" />
+          {t('audit')}
+        </CardTitle>
+        <CardDescription>{t('subAudit')}</CardDescription>
         <CardAction>
           {a.broken ? (
             <Badge variant="danger">

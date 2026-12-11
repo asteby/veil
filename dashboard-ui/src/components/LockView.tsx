@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Unlock, Terminal } from 'lucide-react';
-import { Button } from '../lib/metacore';
+import { Button, Input } from '../lib/metacore';
 import { Mark } from './Mark';
 import { useI18n } from '../hooks/useI18n';
 import { unlock } from '../api';
@@ -34,7 +34,7 @@ export function LockView({ onUnlocked }: { onUnlocked: () => void }) {
         <label htmlFor="pw" className="mb-1.5 block text-sm text-muted-foreground">
           {t('pw')}
         </label>
-        <input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" className="input" />
+        <Input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
         <div className="mt-3">
           <Button type="submit" disabled={busy} className="w-full">
             <Unlock className="size-4" />

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, RefreshCw, Check } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '../../lib/metacore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Button, Input, NativeSelect } from '../../lib/metacore';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { putSecret } from '../../api';
@@ -55,38 +55,37 @@ export function AddModal({ state, secret, onClose, onSaved }: { state: Dashboard
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2.5">
             <Field label={t('name')} className="flex-1 basis-37.5">
-              <input
+              <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 readOnly={Boolean(r)}
                 required
                 autoComplete="off"
                 pattern="[A-Za-z_][A-Za-z0-9_.-]{0,127}"
-                className="input"
               />
             </Field>
             <Field label={t('dest')} className="flex-1 basis-37.5">
-              <select value={dest} onChange={(e) => setDest(e.target.value)} disabled={Boolean(r)} className="input">
+              <NativeSelect value={dest} onChange={(e) => setDest(e.target.value)} disabled={Boolean(r)}>
                 {state.destinations.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
           <Field label={t('value')}>
-            <input type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" required className="input" />
+            <Input type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" required />
           </Field>
           <div className="flex flex-wrap gap-2.5">
             <Field label={t('project')} className="flex-1 basis-37.5">
-              <input value={project} onChange={(e) => setProject(e.target.value)} autoComplete="off" className="input" />
+              <Input value={project} onChange={(e) => setProject(e.target.value)} autoComplete="off" />
             </Field>
             <Field label={t('tagsHelp')} className="flex-1 basis-37.5">
-              <input value={tags} onChange={(e) => setTags(e.target.value)} autoComplete="off" className="input" />
+              <Input value={tags} onChange={(e) => setTags(e.target.value)} autoComplete="off" />
             </Field>
             <Field label={t('rotDays')} className="flex-1 basis-37.5">
-              <input type="number" min={1} value={rotate} onChange={(e) => setRotate(e.target.value)} className="input" />
+              <Input type="number" min={1} value={rotate} onChange={(e) => setRotate(e.target.value)} />
             </Field>
           </div>
           <div className="flex gap-2.5">

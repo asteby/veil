@@ -196,18 +196,6 @@ body {
   animation: sk 1.3s ease-in-out infinite;
 }
 
-@layer components {
-  .input {
-    @apply w-full rounded-[8px] border border-(--color-border) bg-(--color-input) px-2.75 py-2 text-[.95rem] text-(--color-ink) outline-none;
-  }
-  .input:focus-visible {
-    @apply border-(--color-brand2);
-  }
-  .input:disabled {
-    @apply opacity-60;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -215,6 +203,22 @@ body {
   .fadein,
   .skeleton {
     animation: none;
+  }
+}
+
+/* metacore-ui's CardHeader is a fixed `grid-cols-[1fr_auto]` (title/description in column 1,
+   CardAction pinned to column 2) with no responsive stacking of its own — on a narrow screen
+   that squeezes the description into a tiny column next to the action buttons and wraps it one
+   word per line. Stack it into a single column below the table's own mobile breakpoint instead. */
+@media (max-width: 760px) {
+  [data-slot='card-header']:has([data-slot='card-action']) {
+    grid-template-columns: 1fr !important;
+  }
+  [data-slot='card-header'] [data-slot='card-action'] {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.5rem;
   }
 }
 
@@ -274,4 +278,13 @@ body {
   background: color-mix(in srgb, black 62%, transparent) !important;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+}
+
+/* NativeSelect hardcodes its own wrapper width (w-fit) and that prop isn't exposed on the
+   styled component's public type — widen it here so it fills its field like the Input next to it. */
+[data-slot='native-select-wrapper'] {
+  width: 100%;
+}
+[data-slot='native-select-wrapper'] [data-slot='native-select'] {
+  width: 100%;
 }

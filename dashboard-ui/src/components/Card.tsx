@@ -1,31 +1,19 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { Card as MCard, CardHeader as MCardHeader, CardTitle as MCardTitle, CardDescription as MCardDescription, CardAction as MCardAction, CardContent as MCardContent } from '../lib/metacore';
 import { cn } from '../lib/cn';
 
-/** shadcn-shaped Card primitives, styled with Veil's glass look, used by every section so
- * spacing/radius/elevation stop being reinvented per-file. */
-export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn('glass rounded-xl border p-6', className)} {...props} />;
+/** metacore-ui's own Card family, with Veil's glass look layered on top (`.glass` is
+ * `!important` so it wins over the card's own `bg-card`) — every section uses these instead
+ * of reinventing padding/radius/elevation per file. */
+export function Card({ className, ...props }: ComponentProps<typeof MCard>) {
+  return <MCard className={cn('glass', className)} {...props} />;
 }
 
-export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mb-5 flex flex-wrap items-start gap-3', className)} {...props} />;
-}
-
-export function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return <h2 className={cn('flex items-center gap-2 text-base font-semibold', className)} {...props} />;
-}
-
-export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
-  return <p className={cn('mt-1 max-w-[56ch] text-sm text-muted-foreground', className)} {...props} />;
-}
-
-export function CardAction({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex flex-wrap items-center gap-2', className)} {...props} />;
-}
-
-export function CardContent({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={className} {...props} />;
-}
+export const CardHeader = MCardHeader;
+export const CardTitle = MCardTitle;
+export const CardDescription = MCardDescription;
+export const CardAction = MCardAction;
+export const CardContent = MCardContent;
 
 /** Icon tile used in front of a row/stat (e.g. 34px rounded square with a brand-tinted icon). */
 export function IconTile({ className, children }: { className?: string; children: ReactNode }) {

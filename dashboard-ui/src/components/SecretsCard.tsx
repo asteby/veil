@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Search, Plus, Eye, EyeOff, RefreshCw, Trash2, Loader2 } from 'lucide-react';
-import { Tooltip, TooltipTrigger, TooltipContent, Button, Badge } from '../lib/metacore';
+import { Tooltip, TooltipTrigger, TooltipContent, Button, Badge, Input, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../lib/metacore';
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from './Card';
 import { cn } from '../lib/cn';
 import { useI18n } from '../hooks/useI18n';
@@ -60,14 +60,11 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
   return (
     <Card aria-labelledby="h-sec">
       <CardHeader>
-        <div>
-          <CardTitle id="h-sec">
-            {t('secrets')} <span className="text-muted-foreground">({state.secrets.length})</span>
-          </CardTitle>
-          <CardDescription>{t('subSecrets')}</CardDescription>
-        </div>
-        <span className="flex-1" />
-        <CardAction>
+        <CardTitle id="h-sec">
+          {t('secrets')} <span className="text-muted-foreground">({state.secrets.length})</span>
+        </CardTitle>
+        <CardDescription>{t('subSecrets')}</CardDescription>
+        <CardAction className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1.5 rounded-lg border bg-muted/40 p-1">
             {(['all', 'expired', 'rotdue'] as const).map((f) => (
               <Button key={f} type="button" size="sm" variant={filter === f ? 'secondary' : 'ghost'} className="h-7 px-2.5 text-xs" onClick={() => setFilter(f)}>
@@ -85,51 +82,44 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
       <CardContent>
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('search')}
-            aria-label={t('search')}
-            className="input pl-9"
-          />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="pl-9" />
         </div>
 
         <div className="rtable max-h-[560px] overflow-x-auto overflow-y-auto rounded-lg border">
           {visible.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">{t('none')}</p>
           ) : (
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b bg-muted/40">
+            <Table noWrapper>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
                   {(['name', 'dest', 'project', 'tags', 'status', 'actions'] as const).map((c) => (
-                    <th key={c} scope="col" className="px-3 py-2.5 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <TableHead key={c} className="px-3 py-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {t(c)}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((s, i) => {
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((s) => {
                   const revealing = Boolean(modal && modal.kind === 'reveal' && modal.secret === s);
                   const [Icon, labelKey] = typeOf(s);
                   return (
-                    <tr key={`${s.destination}:${s.name}`} className={cn('transition-colors hover:bg-muted/40', i !== visible.length - 1 && 'border-b')}>
-                      <td data-label={t('name')} className="px-3 py-3">
+                    <TableRow key={`${s.destination}:${s.name}`}>
+                      <TableCell data-label={t('name')} className="px-3 py-3">
                         <span className="inline-flex items-center gap-2" title={t(labelKey)}>
                           <span className="flex size-7 items-center justify-center rounded-md bg-muted text-brand2">
                             <Icon className="size-3.5" />
                           </span>
                           <strong className="font-mono text-[.92em] font-medium">{s.name}</strong>
                         </span>
-                      </td>
-                      <td data-label={t('dest')} className="px-3 py-3 text-muted-foreground">
+                      </TableCell>
+                      <TableCell data-label={t('dest')} className="px-3 py-3 text-muted-foreground">
                         {s.destination}
-                      </td>
-                      <td data-label={t('project')} className="px-3 py-3 text-muted-foreground">
+                      </TableCell>
+                      <TableCell data-label={t('project')} className="px-3 py-3 text-muted-foreground">
                         {s.project || '—'}
-                      </td>
-                      <td data-label={t('tags')} className="px-3 py-3">
+                      </TableCell>
+                      <TableCell data-label={t('tags')} className="px-3 py-3">
                         {s.tags.length ? (
                           <div className="flex flex-wrap gap-1">
                             {s.tags.map((x) => (
@@ -141,11 +131,11 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
-                      </td>
-                      <td data-label={t('status')} className="px-3 py-3">
+                      </TableCell>
+                      <TableCell data-label={t('status')} className="px-3 py-3">
                         <StatusBadge s={s} />
-                      </td>
-                      <td data-label={t('actions')} className="px-3 py-3">
+                      </TableCell>
+                      <TableCell data-label={t('actions')} className="px-3 py-3">
                         <div className="flex gap-0.5">
                           <IconBtn
                             label={`${revealing ? t('hide') : t('reveal')}: ${s.name}`}
@@ -166,12 +156,12 @@ export function SecretsCard({ state, modal, onOpenAdd, onOpenReveal, onCloseReve
                             <Trash2 className="size-4" />
                           </IconBtn>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </div>
         {list.length > PAGE_SIZE && (
