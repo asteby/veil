@@ -19,10 +19,10 @@ const POLL_MS = 30_000;
 
 function Skeleton() {
   return (
-    <div className="mx-auto max-w-[1180px] p-4.5">
-      <div className="glass mt-5 border p-4.5">
+    <div className="mx-auto max-w-6xl p-6">
+      <div className="glass mt-5 rounded-xl border p-6">
         {['w-[70%]', 'w-[50%]', 'w-[85%]', 'w-[60%]'].map((w, i) => (
-          <div key={i} className={`skeleton my-2.5 h-3.5 rounded-md bg-linear-to-r from-(--color-input) via-(--color-border) to-(--color-input) ${w}`} />
+          <div key={i} className={`skeleton my-3 h-3.5 rounded-md bg-linear-to-r from-input via-border to-input ${w}`} />
         ))}
       </div>
     </div>
@@ -32,8 +32,8 @@ function Skeleton() {
 function Ended() {
   const { t } = useI18n();
   return (
-    <div className="mx-auto max-w-[1180px] p-4.5">
-      <div className="glass mt-[8vh] p-6 text-center" role="alert">
+    <div className="mx-auto max-w-6xl p-6">
+      <div className="glass mt-[8vh] rounded-xl border p-6 text-center" role="alert">
         <p>{t('idle')}</p>
       </div>
     </div>
@@ -70,7 +70,7 @@ function Shell({ state, reload }: { state: DashboardState; reload: () => Promise
           <Topbar state={state} onLock={onLock} />
           <MobileNav active={active} onNavigate={onNavigate} />
         </div>
-        <main className="mx-auto w-full max-w-[1180px] p-4.5">
+        <main className="mx-auto w-full max-w-6xl p-6">
           {state.locked ? (
             <LockView onUnlocked={reload} />
           ) : (
@@ -91,9 +91,7 @@ function Shell({ state, reload }: { state: DashboardState; reload: () => Promise
                 {active === 'sec-config' && <ConfigCard state={state} onChanged={reload} />}
                 {active === 'sec-audit' && <AuditCard state={state} />}
               </div>
-              <p className="mt-7.5 text-center text-[.8rem] text-(--color-muted-ink)">
-                Veil v{vd.version} — secrets your agent can use, never see
-              </p>
+              <p className="mt-8 text-center text-xs text-muted-foreground">Veil v{vd.version} — secrets your agent can use, never see</p>
             </>
           )}
         </main>

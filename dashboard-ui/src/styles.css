@@ -89,6 +89,21 @@
 
 :root {
   color-scheme: dark light;
+  /* Bare (unprefixed) tokens that @asteby/metacore-ui's own components read directly
+     (e.g. Badge's success/warning/info/danger variants use `var(--destructive)` etc.,
+     not a Tailwind utility) — kept in sync with the --color-* values above. */
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #22d3ee;
+  --destructive: #f87171;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --success: #15803d;
+    --warning: #b45309;
+    --info: #0891b2;
+    --destructive: #b91c1c;
+  }
 }
 
 html {

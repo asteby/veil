@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, RefreshCw, Check } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../lib/metacore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '../../lib/metacore';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { putSecret } from '../../api';
@@ -48,7 +48,7 @@ export function AddModal({ state, secret, onClose, onSaved }: { state: Dashboard
       <DialogContent className="backdrop-blur-xl sm:max-w-[620px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {r ? <RefreshCw className="size-4.5 text-(--color-brand2)" /> : <Plus className="size-4.5 text-(--color-brand2)" />}
+            {r ? <RefreshCw className="size-4.5 text-brand2" /> : <Plus className="size-4.5 text-brand2" />}
             {r ? `${t('rotateTitle')}: ${r.name}` : t('add')}
           </DialogTitle>
         </DialogHeader>
@@ -90,19 +90,15 @@ export function AddModal({ state, secret, onClose, onSaved }: { state: Dashboard
             </Field>
           </div>
           <div className="flex gap-2.5">
-            <button
-              type="submit"
-              disabled={busy}
-              className="flex items-center gap-1.5 rounded-lg bg-linear-to-br from-(--color-brand) to-(--color-brand2) px-3.5 py-2 font-semibold text-(--color-brand-ink) disabled:opacity-50"
-            >
+            <Button type="submit" disabled={busy}>
               <Check className="size-4" />
               {r ? t('rotate') : t('save')}
-            </button>
-            <button type="button" onClick={onClose} className="rounded-lg border border-(--color-border) bg-(--color-input) px-3.5 py-2">
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose}>
               {t('cancel')}
-            </button>
+            </Button>
           </div>
-          {err && <p className="text-[.9rem] text-(--color-bad)">{err}</p>}
+          {err && <p className="text-sm text-bad">{err}</p>}
         </form>
       </DialogContent>
     </Dialog>
@@ -112,7 +108,7 @@ export function AddModal({ state, secret, onClose, onSaved }: { state: Dashboard
 function Field({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <label className="mb-0.75 block text-[.82rem] text-(--color-muted-ink)">{label}</label>
+      <label className="mb-1 block text-sm text-muted-foreground">{label}</label>
       {children}
     </div>
   );

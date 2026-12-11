@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../lib/metacore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '../../lib/metacore';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { deleteSecret } from '../../api';
@@ -29,24 +29,19 @@ export function DeleteModal({ secret, onClose, onDeleted }: { secret: SecretMeta
       <DialogContent className="backdrop-blur-xl sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Trash2 className="size-4.5 text-(--color-bad)" />
+            <Trash2 className="size-4.5 text-bad" />
             {secret.name}
           </DialogTitle>
         </DialogHeader>
-        <p className="text-(--color-muted-ink)">{t('confirmDel')}</p>
+        <p className="text-sm text-muted-foreground">{t('confirmDel')}</p>
         <div className="mt-2 flex gap-2.5">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onConfirm}
-            className="flex items-center gap-1.5 rounded-lg border border-(--color-bad) bg-(--color-input) px-3.5 py-2 text-(--color-bad) disabled:opacity-50"
-          >
+          <Button type="button" variant="destructive" disabled={busy} onClick={onConfirm}>
             <Trash2 className="size-4" />
             {t('del')}
-          </button>
-          <button type="button" onClick={onClose} className="rounded-lg border border-(--color-border) bg-(--color-input) px-3.5 py-2">
+          </Button>
+          <Button type="button" variant="outline" onClick={onClose}>
             {t('cancel')}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

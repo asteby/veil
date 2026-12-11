@@ -34,21 +34,21 @@ export function Sidebar({ active, onNavigate }: { active: SectionId; onNavigate:
   return (
     <aside
       className={cn(
-        'glass sticky top-0 z-10 hidden h-screen flex-col overflow-y-auto border-r px-2.5 py-3.5 transition-[width] duration-200 md:flex',
-        collapsed ? 'w-[68px]' : 'w-[228px]',
+        'glass sticky top-0 z-10 hidden h-screen flex-col overflow-y-auto border-r px-3 py-4 transition-[width] duration-200 md:flex',
+        collapsed ? 'w-17' : 'w-57',
       )}
       aria-label="Sections"
     >
-      <div className={cn('flex items-center gap-2.5 px-2 pb-4', collapsed && 'justify-center')}>
+      <div className={cn('flex items-center gap-2.5 px-1.5 pb-5', collapsed && 'justify-center')}>
         <Mark size={32} />
         {!collapsed && (
           <div>
-            <strong className="text-[1.02rem]">{t('title')}</strong>
-            <div className="text-xs text-(--color-muted-ink)">{t('subtitle')}</div>
+            <strong className="text-base font-semibold">{t('title')}</strong>
+            <div className="text-xs text-muted-foreground">{t('subtitle')}</div>
           </div>
         )}
       </div>
-      <nav className="flex flex-1 flex-col gap-0.5">
+      <nav className="flex flex-1 flex-col gap-1">
         {SECTIONS.map(([id, Icon, labelKey]) => (
           <button
             key={id}
@@ -56,22 +56,22 @@ export function Sidebar({ active, onNavigate }: { active: SectionId; onNavigate:
             title={t(labelKey)}
             onClick={() => onNavigate(id)}
             className={cn(
-              'flex w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-[10px] border border-transparent px-2.5 py-2.5 text-left text-[.9rem] text-(--color-muted-ink) hover:bg-(--color-input) hover:text-(--color-ink)',
+              'flex w-full items-center gap-3 overflow-hidden rounded-lg border border-transparent px-3 py-2.5 text-left text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-input hover:text-ink',
               collapsed && 'justify-center',
-              active === id && 'border-(--color-border) bg-linear-to-br from-(--color-brand)/15 to-(--color-brand2)/8 text-(--color-ink)',
+              active === id && 'border-border bg-linear-to-br from-brand/15 to-brand2/8 font-medium text-ink',
             )}
           >
-            <Icon className={cn('size-[18px] shrink-0', active === id && 'text-(--color-brand2)')} />
+            <Icon className={cn('size-[18px] shrink-0', active === id && 'text-brand2')} />
             {!collapsed && <span>{t(labelKey)}</span>}
           </button>
         ))}
       </nav>
-      <div className="mt-auto border-t border-(--color-border) pt-2.5">
+      <div className="mt-auto border-t pt-3">
         <button
           type="button"
           aria-label={collapsed ? t('expand') : t('collapse')}
           onClick={() => setCollapsed((c) => !c)}
-          className={cn('flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-(--color-muted-ink) hover:bg-(--color-input)', collapsed && 'justify-center')}
+          className={cn('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-input', collapsed && 'justify-center')}
         >
           <ChevronLeft className={cn('size-[18px] transition-transform', collapsed && 'rotate-180')} />
           {!collapsed && <span>{t('collapse')}</span>}
@@ -85,15 +85,15 @@ export function Sidebar({ active, onNavigate }: { active: SectionId; onNavigate:
 export function MobileNav({ active, onNavigate }: { active: SectionId; onNavigate: (id: SectionId) => void }) {
   const { t } = useI18n();
   return (
-    <nav className="glass-chrome flex gap-1.5 overflow-x-auto border-t-0 border-b px-1 py-1.5 md:hidden" aria-label="Sections">
+    <nav className="glass-chrome flex gap-1.5 overflow-x-auto border-t-0 border-b px-2 py-2 md:hidden" aria-label="Sections">
       {SECTIONS.map(([id, Icon, labelKey]) => (
         <button
           key={id}
           type="button"
           onClick={() => onNavigate(id)}
           className={cn(
-            'flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-3.5 py-1.5 text-[.88rem] text-(--color-muted-ink)',
-            active === id && 'border-(--color-border) bg-(--color-input) text-(--color-ink)',
+            'flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-3.5 py-1.5 text-sm text-muted-foreground',
+            active === id && 'border-border bg-input text-ink',
           )}
         >
           <Icon className="size-4" />

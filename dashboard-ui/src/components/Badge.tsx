@@ -1,4 +1,5 @@
 import { Check, Clock, RefreshCw } from 'lucide-react';
+import { Badge } from '../lib/metacore';
 import { useI18n } from '../hooks/useI18n';
 import type { SecretMeta } from '../types';
 
@@ -6,19 +7,19 @@ export function StatusBadge({ s }: { s: Pick<SecretMeta, 'expired' | 'rotationDu
   const { t } = useI18n();
   if (s.expired)
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-(--color-border) bg-(--color-input) px-2.75 py-1 text-[.78rem] text-(--color-bad)">
-        <Clock className="size-[13px]" /> {t('expired')}
-      </span>
+      <Badge variant="danger">
+        <Clock className="size-3" /> {t('expired')}
+      </Badge>
     );
   if (s.rotationDue)
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-(--color-border) bg-(--color-input) px-2.75 py-1 text-[.78rem] text-(--color-warn)">
-        <RefreshCw className="size-[13px]" /> {t('rotDue')}
-      </span>
+      <Badge variant="warning">
+        <RefreshCw className="size-3" /> {t('rotDue')}
+      </Badge>
     );
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-(--color-border) bg-(--color-input) px-2.75 py-1 text-[.78rem] text-(--color-ok)">
-      <Check className="size-[13px]" /> {t('ok')}
-    </span>
+    <Badge variant="success">
+      <Check className="size-3" /> {t('ok')}
+    </Badge>
   );
 }

@@ -1,5 +1,6 @@
 import { Shield, Settings } from 'lucide-react';
-import { Switch } from '../lib/metacore';
+import { Switch, Button, Badge } from '../lib/metacore';
+import { Card, CardHeader, CardTitle, CardContent, IconTile } from './Card';
 import { useI18n } from '../hooks/useI18n';
 import { useToast } from '../hooks/useToast';
 import { setAuto } from '../api';
@@ -21,52 +22,52 @@ export function ConfigCard({ state, onChanged }: { state: DashboardState; onChan
   }
 
   return (
-    <section id="sec-config" className="glass mb-4.5 scroll-mt-4 border p-4.5" aria-labelledby="h-cfg">
-      <h2 id="h-cfg" className="flex items-center gap-2 text-[1.02rem] font-semibold">
-        <Settings className="size-4 text-(--color-brand2)" />
-        {t('config')}
-      </h2>
+    <Card aria-labelledby="h-cfg">
+      <CardHeader>
+        <CardTitle id="h-cfg">
+          <Settings className="size-4 text-brand2" />
+          {t('config')}
+        </CardTitle>
+      </CardHeader>
 
-      <div className="flex items-start gap-3.5 py-1.5">
-        <span className="flex size-9.5 shrink-0 items-center justify-center rounded-[10px] bg-(--color-input) text-(--color-brand2)">
-          <Shield className="size-4.5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <strong>{t('autoCard')}</strong>
-            <span className={`rounded-full border border-(--color-border) bg-(--color-input) px-2.75 py-0.5 text-[.78rem] ${a.enabled ? 'text-(--color-warn)' : 'text-(--color-muted-ink)'}`}>
-              {a.enabled ? t('on') : t('off')}
-            </span>
-          </div>
-          <p className="my-0.5 text-(--color-muted-ink)">{t('autoDesc')}</p>
-          {a.enabled && a.until && <p className="my-0.5 text-(--color-muted-ink)">{`${t('until')} ${a.until.slice(0, 16).replace('T', ' ')}`}</p>}
-          {a.kinds.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {a.kinds.map((k) => (
-                <span key={k} className="rounded-full border border-(--color-border) bg-(--color-input) px-2.25 py-0.5 text-[.72rem]">
-                  {k}
-                </span>
-              ))}
+      <CardContent className="flex flex-col divide-y divide-border">
+        <div className="flex items-start gap-3.5 pb-5">
+          <IconTile className="mt-0.5 size-10">
+            <Shield className="size-4.5" />
+          </IconTile>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="text-sm font-medium">{t('autoCard')}</strong>
+              <Badge variant={a.enabled ? 'warning' : 'muted'}>{a.enabled ? t('on') : t('off')}</Badge>
             </div>
-          )}
+            <p className="mt-1 text-sm text-muted-foreground">{t('autoDesc')}</p>
+            {a.enabled && a.until && <p className="mt-1 text-sm text-muted-foreground">{`${t('until')} ${a.until.slice(0, 16).replace('T', ' ')}`}</p>}
+            {a.kinds.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {a.kinds.map((k) => (
+                  <Badge key={k} variant="outline">
+                    {k}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <Switch checked={a.enabled} onCheckedChange={onToggle} aria-label={t('autoCard')} />
         </div>
-        <Switch checked={a.enabled} onCheckedChange={onToggle} aria-label={t('autoCard')} />
-      </div>
 
-      <hr className="my-1 border-(--color-border)" />
-
-      <div className="flex items-start gap-3.5 py-1.5">
-        <span className="flex size-9.5 shrink-0 items-center justify-center rounded-[10px] bg-(--color-input) text-(--color-brand2)">
-          <Settings className="size-4.5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <strong>{t('language')}</strong>
-          <p className="my-0.5 text-(--color-muted-ink)">{lang === 'es' ? 'Español' : 'English'}</p>
+        <div className="flex items-start gap-3.5 pt-5">
+          <IconTile className="mt-0.5 size-10">
+            <Settings className="size-4.5" />
+          </IconTile>
+          <div className="min-w-0 flex-1">
+            <strong className="text-sm font-medium">{t('language')}</strong>
+            <p className="mt-1 text-sm text-muted-foreground">{lang === 'es' ? 'Español' : 'English'}</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={toggle}>
+            {t('lang')}
+          </Button>
         </div>
-        <button type="button" onClick={toggle} className="rounded-[8px] border border-(--color-border) bg-(--color-input) px-2.75 py-1.25 text-[.84rem]">
-          {t('lang')}
-        </button>
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }
