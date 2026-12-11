@@ -253,3 +253,7 @@ Deviations from the original design brief (documented): the keychain uses the pl
 ## License
 
 [MIT](LICENSE)
+
+## What's new in 0.3
+
+`veil dashboard` (local, passwordless on your own device), `veil recover`, `veil auto on`, `veil host sync`, `veil connect` (one Veil for Claude, Codex, Cursor, Gemini…), agent notes (`notes_get/add/remove`) and a new logo (`assets/`). See [CHANGELOG.md](CHANGELOG.md).

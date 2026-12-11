@@ -34,6 +34,18 @@ export interface FileShape {
   kdf: FileKdf;
   check: Entry; // encrypts a constant: detects a wrong passphrase
   entries: Record<string, Entry>;
+  /**
+   * Optional (added after v1; old readers ignore it): the derived key wrapped with AES-256-GCM
+   * under a random 32-byte recovery key (`veil recover --make-recovery-file`). The AAD binds it to
+   * this file's KDF salt. It never holds the password or the key in clear.
+   */
+  recovery?: RecoveryBlock;
+}
+export interface RecoveryBlock {
+  rv: 1;
+  iv: string;
+  ct: string;
+  tag: string;
 }
 
 export type KeyMaterial = { kind: 'passphrase'; passphrase: string } | { kind: 'raw'; key: Buffer } | { kind: 'derived'; key: Buffer };
@@ -213,4 +225,32 @@ export function reencryptShape(shape: FileShape, oldKey: Buffer, next: { shape: 
     entries[name] = enc(next.key, plain, name);
   }
   return { ...next.shape, entries };
+}
+
+// ------------------------------------------------------------------ recovery wrap (optional block)
+
+const recoveryAad = (shape: FileShape) => `veil-recovery:v1:${shape.kdf.name === 'raw' ? 'raw' : shape.kdf.salt}`;
+
+/** Returns the shape with a `recovery` block: the derived key wrapped under the recovery key. */
+export function withRecovery(shape: FileShape, derivedKey: Buffer, recoveryKey: Buffer): FileShape {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', recoveryKey, iv);
+  c.setAAD(Buffer.from(recoveryAad(shape)));
+  const ct = Buffer.concat([c.update(derivedKey), c.final()]);
+  return { ...shape, recovery: { rv: 1, iv: iv.toString('base64'), ct: ct.toString('base64'), tag: c.getAuthTag().toString('base64') } };
+}
+
+/** The derived key held by the recovery block, or undefined (no block, wrong recovery key, stale block). */
+export function unwrapRecovery(shape: FileShape, recoveryKey: Buffer): Buffer | undefined {
+  const r = shape.recovery;
+  if (!r || r.rv !== 1) return undefined;
+  try {
+    const d = createDecipheriv('aes-256-gcm', recoveryKey, Buffer.from(r.iv, 'base64'));
+    d.setAAD(Buffer.from(recoveryAad(shape)));
+    d.setAuthTag(Buffer.from(r.tag, 'base64'));
+    const k = Buffer.concat([d.update(Buffer.from(r.ct, 'base64')), d.final()]);
+    return verifyFileKey(shape, k) ? k : undefined;
+  } catch {
+    return undefined;
+  }
 }

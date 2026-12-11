@@ -29,25 +29,37 @@ export class Ssh {
   ) {}
 
   hostConfig(hostKey: string): SshHostConfig {
-    const h = this.cfg.ssh.hosts[hostKey] ?? (this.autoSshConfigHost(hostKey) ? {} : undefined);
-    if (!h) throw new UserError(`ssh host "${hostKey}" is not in the ssh.hosts allowlist`, 'host_not_allowed');
-    return { sudo: false, ...h };
+    const h = this.cfg.ssh.hosts[hostKey] ?? this.autoSshConfigHost(hostKey);
+    if (!h) throw new UserError(this.unknownHostMessage(hostKey), 'host_not_allowed');
+    return { ...h, sudo: h.sudo ?? false };
   }
 
-  /** Auto mode: a literal `Host <name>` of the person's ~/.ssh/config is allowed without editing ssh.hosts. */
-  private autoSshConfigHost(hostKey: string): boolean {
+  private autoOn(): boolean {
     const m = this.cfg.autoMode;
-    if (!m.enabled || !m.sshConfigHosts || (m.until && Date.parse(m.until) <= Date.now())) return false;
-    if (!/^[A-Za-z0-9._-]+$/.test(hostKey)) return false;
-    // os.homedir(), not process.env.HOME: on native Windows HOME is usually unset, which would read a ./.ssh/config from the working directory.
-    const file = path.join(homedir(), '.ssh', 'config');
-    if (!existsSync(file)) return false;
-    return readFileSync(file, 'utf8')
-      .split('\n')
-      .some((l) => {
-        const names = /^\s*Host\s+(.+?)\s*$/i.exec(l)?.[1];
-        return Boolean(names?.split(/\s+/).includes(hostKey));
-      });
+    return m.enabled && m.sshConfigHosts && !(m.until && Date.parse(m.until) <= Date.now());
+  }
+
+  private unknownHostMessage(hostKey: string): string {
+    const names = new Set(Object.keys(this.cfg.ssh.hosts));
+    if (this.autoOn()) for (const b of readSshConfigBlocks()) for (const n of b.names) names.add(n);
+    const list = names.size ? ` Available hosts: ${[...names].sort().join(', ')}.` : ' No hosts are configured.';
+    return `ssh host "${hostKey}" is not in the ssh.hosts allowlist.${list} The person can add one with \`veil host add <name> --host H --user U\` or import ~/.ssh/config with \`veil host sync\` (the agent cannot change the config).`;
+  }
+
+  /**
+   * Auto mode: hosts of the person's ~/.ssh/config are allowed without editing ssh.hosts. Resolved in memory
+   * only (the agent never writes config): exact alias, case-insensitive alias, HostName match, unique prefix, unique substring.
+   */
+  private autoSshConfigHost(hostKey: string): SshHostConfig | undefined {
+    if (!this.autoOn() || !/^[A-Za-z0-9._-]+$/.test(hostKey)) return undefined;
+    const hit = resolveSshConfigHost(readSshConfigBlocks(), hostKey);
+    if (!hit) return undefined;
+    const out: SshHostConfig = { sudo: false };
+    if (hit.alias !== hostKey) out.host = hit.alias;
+    if (hit.user) out.user = hit.user;
+    if (hit.port) out.port = hit.port;
+    if (hit.identityFile) out.identityFile = hit.identityFile;
+    return out;
   }
 
   async baseArgv(hostKey: string, extraOpts: string[] = []): Promise<{ argv: string[]; env: NodeJS.ProcessEnv }> {
@@ -90,6 +102,66 @@ export class Ssh {
   }
 }
 
+export interface SshConfigBlock {
+  /** Literal aliases of the `Host` line (wildcards and negations excluded). */
+  names: string[];
+  hostName?: string;
+  user?: string;
+  port?: number;
+  identityFile?: string;
+}
+
+/** Parses the `Host` blocks of an ssh_config text. Only literal aliases are kept. */
+export function parseSshConfig(text: string): SshConfigBlock[] {
+  const blocks: SshConfigBlock[] = [];
+  let cur: SshConfigBlock | undefined;
+  for (const raw of text.split(String.fromCharCode(10))) {
+    const line = raw.replace(/(^|\s)#.*$/, '').trim();
+    const m = /^(\w+)(?:\s*=\s*|\s+)(.+)$/.exec(line);
+    if (!m) continue;
+    const key = m[1]!.toLowerCase();
+    const val = m[2]!.trim().replace(/^"(.*)"$/, '$1');
+    if (key === 'host') {
+      cur = { names: val.split(/\s+/).filter((n) => n && !/[*?!]/.test(n)) };
+      blocks.push(cur);
+    } else if (key === 'match') cur = undefined;
+    else if (cur) {
+      if (key === 'hostname') cur.hostName ??= val;
+      else if (key === 'user') cur.user ??= val;
+      else if (key === 'port' && /^\d+$/.test(val)) cur.port ??= Number(val);
+      else if (key === 'identityfile') cur.identityFile ??= val;
+    }
+  }
+  return blocks.filter((b) => b.names.length);
+}
+
+/** Reads ~/.ssh/config (os.homedir(), not process.env.HOME: on native Windows HOME is usually unset). */
+export function readSshConfigBlocks(): SshConfigBlock[] {
+  const file = path.join(homedir(), '.ssh', 'config');
+  if (!existsSync(file)) return [];
+  try {
+    return parseSshConfig(readFileSync(file, 'utf8'));
+  } catch {
+    return [];
+  }
+}
+
+export function resolveSshConfigHost(blocks: SshConfigBlock[], key: string): (SshConfigBlock & { alias: string }) | undefined {
+  const k = key.toLowerCase();
+  const pairs = blocks.flatMap((b) => b.names.map((n) => ({ ...b, alias: n })));
+  const pick = (f: (p: (typeof pairs)[number]) => boolean): (typeof pairs)[number] | undefined => {
+    const m = pairs.filter(f);
+    return new Set(m.map((p) => p.alias)).size === 1 ? m[0] : undefined;
+  };
+  return (
+    pairs.find((p) => p.alias === key) ??
+    pairs.find((p) => p.alias.toLowerCase() === k) ??
+    pairs.find((p) => p.hostName?.toLowerCase() === k) ??
+    pick((p) => p.alias.toLowerCase().startsWith(k)) ??
+    (k.length >= 3 ? pick((p) => p.alias.toLowerCase().includes(k)) : undefined)
+  );
+}
+
 /** A private ssh-agent owned by this process; keys are added from stdin (`ssh-add -`). */
 export class PrivateAgent {
   private child?: ChildProcess;
@@ -98,6 +170,10 @@ export class PrivateAgent {
   constructor(runDir: string) {
     mkdirSync(runDir, { recursive: true, mode: 0o700 });
     this.socket = path.join(runDir, `agent.${process.pid}.sock`);
+  }
+
+  get running(): boolean {
+    return Boolean(this.child);
   }
 
   async start(): Promise<void> {
@@ -109,7 +185,7 @@ export class PrivateAgent {
     if (!existsSync(this.socket)) throw new UserError('could not start private ssh-agent', 'ssh_agent');
   }
 
-  async add(runner: Runner, privateKey: string, lifetimeSeconds = 3600): Promise<void> {
+  async add(runner: Runner, privateKey: string, lifetimeSeconds = 30 * 86400): Promise<void> {
     await this.start();
     const r = await runner(['ssh-add', '-q', '-t', String(lifetimeSeconds), '-'], {
       stdin: privateKey.endsWith('\n') ? privateKey : privateKey + '\n',

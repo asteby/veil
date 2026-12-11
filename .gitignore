@@ -7,3 +7,4 @@ playwright-report/
 .env
 .env.*
 !.env.example
+src/dashboard/ui-bundle.html

@@ -141,6 +141,9 @@ describe.skipIf(!canRun)('ssh_key_provision with a one-time password (fake ssh c
 echo "ARGV $*" >> ${log}
 env | grep -i -e pass -e fifo | sed 's/^/ENV /' >> ${log}
 case "$*" in
+  *PreferredAuthentications=none*blocked@*)
+    echo 'debug1: Authentications that can continue: publickey' >&2
+    exit 255;;
   *PreferredAuthentications=password*)
     pw=$("$SSH_ASKPASS" "password:")
     [ "$pw" = "$(cat ${dir}/expected)" ] || exit 5
@@ -160,8 +163,9 @@ esac
     for (let i = 0; i < 50 && !spawnSync('ssh-keyscan', ['-p', String(port), '127.0.0.1']).stdout?.length; i++) await new Promise((r) => setTimeout(r, 100));
     const PW = 'one-time-root-pass-Zq9';
     writeFileSync(path.join(dir, 'expected'), PW);
-    const t = makeApp({ ssh: { binary: fake, hosts: { vps: { host: '127.0.0.1', port, user: 'root' } } } });
+    const t = makeApp({ ssh: { binary: fake, hosts: { vps: { host: '127.0.0.1', port, user: 'root' }, blocked: { host: '127.0.0.1', port, user: 'blocked' } } } });
     try {
+      await expect(t.app.sshKeyProvision({ host: 'blocked', alias: 'blocked', password: true })).rejects.toMatchObject({ code: 'ssh_password_unavailable' });
       const r = await t.app.sshKeyProvision({ host: 'vps', alias: 'vps_root', password: true, storage: 'file' });
       const p = await openPage(String(r.url));
       const pwField = (p.data.schema as { sections: { fields: { name: string; kind: string }[] }[] }).sections[0]!.fields.find((f) => f.name === 'password')!;

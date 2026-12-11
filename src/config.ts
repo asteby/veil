@@ -151,7 +151,7 @@ export const ConfigSchema = z.object({
        * without the person seeing the action. Add it on purpose.
        */
       kinds: z.array(z.enum(['secret_use', 'ssh_exec', 'secret_write', 'web_capture'])).default(['ssh_exec', 'secret_write']),
-      /** ISO date-time after which auto mode switches itself off. Required while enabled, at most 30 days ahead. */
+      /** ISO date-time after which auto mode switches itself off. Required while enabled, at most 365 days ahead (long-lived on purpose; `veil auto on` renews it). */
       until: z.string().datetime({ offset: true }).optional(),
       /** While on, `Host <name>` entries of ~/.ssh/config (the person's own list) also count as ssh.hosts. */
       sshConfigHosts: z.boolean().default(true),
@@ -162,8 +162,8 @@ export const ConfigSchema = z.object({
         ctx.addIssue({ code: 'custom', path: ['until'], message: 'autoMode.enabled needs autoMode.until (ISO date-time, at most 30 days ahead)' });
         return;
       }
-      if (Date.parse(m.until) - Date.now() > 30 * 24 * 3600 * 1000) {
-        ctx.addIssue({ code: 'custom', path: ['until'], message: 'autoMode.until must be at most 30 days ahead' });
+      if (Date.parse(m.until) - Date.now() > 365 * 24 * 3600 * 1000) {
+        ctx.addIssue({ code: 'custom', path: ['until'], message: 'autoMode.until must be at most 365 days ahead' });
       }
     })
     .default({ enabled: false, kinds: ['ssh_exec', 'secret_write'], sshConfigHosts: true }),
@@ -176,20 +176,24 @@ export const ConfigSchema = z.object({
       /** default: <veil home>/local-vault.json */
       path: z.string().optional(),
       /** minutes the derived key stays unlocked (session agent or this process) */
-      unlockMinutes: z.number().int().min(0).max(480).default(15),
+      unlockMinutes: z.number().int().min(0).max(43200).default(15),
+      /** Device unlock: the derived key is kept in the OS keychain (DPAPI/Keychain/libsecret) so the owner opens the dashboard without typing the master password. */
+      deviceUnlock: z.boolean().default(true),
       kdf: z.enum(['argon2id', 'scrypt']).optional(),
       /** where the derived key is saved when the person opts in (veil unlock --save-keychain) */
       keychain: z.object({ service: z.string().default(DEFAULT_KEYCHAIN_SERVICE), account: z.string().default('local-vault-key') }).default({ service: DEFAULT_KEYCHAIN_SERVICE, account: 'local-vault-key' }),
       maxAttempts: z.number().int().min(1).max(100).default(5),
     })
-    .default({ unlockMinutes: 15, keychain: { service: DEFAULT_KEYCHAIN_SERVICE, account: 'local-vault-key' }, maxAttempts: 5 }),
+    .default({ unlockMinutes: 15, deviceUnlock: true, keychain: { service: DEFAULT_KEYCHAIN_SERVICE, account: 'local-vault-key' }, maxAttempts: 5 }),
   ssh: z
     .object({
       binary: z.string().default('ssh'),
       hosts: z.record(z.string(), SshHost).default({}),
       connectTimeoutSeconds: z.number().int().positive().default(15),
+      /** How long a provisioned key stays loaded in the private agent / key file (default 30 days, not 1 hour). */
+      keyLifetimeSeconds: z.number().int().positive().default(30 * 86400),
     })
-    .default({ binary: 'ssh', hosts: {}, connectTimeoutSeconds: 15 }),
+    .default({ binary: 'ssh', hosts: {}, connectTimeoutSeconds: 15, keyLifetimeSeconds: 2592000 }),
   http: z
     .object({
       allowedHosts: z.array(z.string()).default([]),
